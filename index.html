@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChitraGPT - Secure Access Portal</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #007AFF;
+            --success: #34c759;
+            --error: #ff3b30;
+            /* Premium Deep Mesh Gradient */
+            --bg-gradient: radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                           radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), 
+                           radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%);
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-heavy: rgba(255, 255, 255, 0.08);
+            --border: rgba(255, 255, 255, 0.12);
+            --text-main: #ffffff;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #0b0e14;
+            background-image: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 650px;
+            background: var(--glass);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border: 1px solid var(--border);
+            border-radius: 40px;
+            padding: 60px;
+            box-shadow: 0 50px 100px rgba(0, 0, 0, 0.8);
+            text-align: center;
+        }
+
+        h1 { 
+            font-weight: 600; 
+            letter-spacing: 12px; 
+            margin-bottom: 50px; 
+            font-size: 3.5rem;
+            color: white;
+            text-transform: uppercase;
+            text-shadow: 0 0 25px rgba(0, 122, 255, 0.6);
+            margin-top: 0;
+        }
+
+        .upload-section {
+            background: var(--glass-heavy);
+            border: 2px dashed var(--border);
+            padding: 40px;
+            border-radius: 20px;
+            margin-bottom: 40px;
+            transition: all 0.3s ease;
+        }
+
+        .status-indicator {
+            font-size: 15px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .status-missing { color: var(--error); }
+        .status-ready { color: var(--success); }
+
+        .input-group {
+            margin-bottom: 35px;
+            text-align: left;
+        }
+
+        label { 
+            display: block; 
+            font-size: 14px; 
+            font-weight: 600;
+            text-transform: uppercase; 
+            margin-bottom: 12px; 
+            letter-spacing: 2px;
+            color: rgba(255,255,255,0.6); 
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 24px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            color: white;
+            font-size: 1.4rem;
+            box-sizing: border-box;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(0, 122, 255, 0.2);
+        }
+
+        /* Large File Input */
+        input[type="file"] {
+            font-size: 1.2rem;
+            color: rgba(255,255,255,0.7);
+            cursor: pointer;
+        }
+
+        input[type="file"]::-webkit-file-upload-button {
+            padding: 18px 35px;
+            border-radius: 14px;
+            border: none;
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+            font-size: 1.1rem;
+            cursor: pointer;
+            margin-right: 20px;
+            transition: 0.3s;
+        }
+
+        .btn-verify {
+            width: 100%;
+            padding: 28px;
+            border: none;
+            border-radius: 20px;
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+            font-size: 1.6rem;
+            letter-spacing: 4px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            margin-top: 15px;
+            box-shadow: 0 15px 40px rgba(0, 122, 255, 0.4);
+            text-transform: uppercase;
+        }
+
+        .btn-verify:hover { 
+            transform: scale(1.03);
+            filter: brightness(1.15);
+            box-shadow: 0 25px 50px rgba(0, 122, 255, 0.6);
+        }
+
+        .secondary-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: rgba(255,255,255,0.7);
+            width: 100%;
+            padding: 22px;
+            border-radius: 16px;
+            cursor: pointer;
+            font-size: 18px;
+            margin-top: 25px;
+            transition: all 0.3s;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .secondary-btn:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+
+        /* Large Centered Notification */
+        #notification {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 60px 100px;
+            border-radius: 40px;
+            display: none;
+            z-index: 9999;
+            font-weight: 600;
+            font-size: 2.5rem;
+            text-align: center;
+            box-shadow: 0 50px 150px rgba(0,0,0,1);
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            min-width: 500px;
+            line-height: 1.3;
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
+            100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        #db-view {
+            display: none;
+            margin-top: 50px;
+            padding-top: 40px;
+            border-top: 1px solid var(--border);
+        }
+
+        .search-bar { 
+            margin-bottom: 30px; 
+            width: 100%;
+            padding: 22px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            color: white;
+            font-size: 1.3rem;
+            outline: none;
+        }
+
+        .table-container {
+            max-height: 450px;
+            overflow-y: auto;
+            border-radius: 20px;
+            background: rgba(0,0,0,0.3);
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { 
+            position: sticky; 
+            top: 0; 
+            background: #121212; 
+            padding: 24px; 
+            text-align: left; 
+            font-size: 16px; 
+            color: rgba(255,255,255,0.4);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        td { padding: 24px; border-bottom: 1px solid var(--border); font-size: 1.3rem; text-align: left; }
+    </style>
+</head>
+<body>
+
+<div id="notification"></div>
+
+<div class="container">
+    <h1>ChitraGPT</h1>
+
+    <div class="upload-section">
+        <div id="statusMsg" class="status-indicator status-missing">⚠️ Excel sheet not uploaded! Please upload below.</div>
+        <input type="file" id="fileInput" accept=".xlsx, .xls">
+        <button class="secondary-btn" id="downloadBtn" onclick="downloadSheet()" style="display:none; border-style: dashed;">⬇ Download Active Roster</button>
+    </div>
+
+    <div class="auth-fields">
+        <div class="input-group">
+            <label>Full Personnel Name</label>
+            <input type="text" id="nurseName" placeholder="Enter Full Name" autocomplete="off">
+        </div>
+        <div class="input-group">
+            <label>Security ID / Employee Number</label>
+            <input type="text" id="nurseID" placeholder="Enter ID" autocomplete="off">
+        </div>
+        <button class="btn-verify" onclick="authenticate()">Verify Entry</button>
+    </div>
+
+    <button class="secondary-btn" style="margin-top: 60px;" onclick="toggleDatabase()">Access Manual Registry</button>
+
+    <div id="db-view">
+        <input type="text" class="search-bar" id="searchBar" onkeyup="filterTable()" placeholder="Quick Search by Name...">
+        <div class="table-container">
+            <table id="staffTable">
+                <thead>
+                    <tr><th>Name</th><th>ID</th></tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let staffData = [];
+    let originalFileBlob = null;
+    let fileName = "roster.xlsx";
+
+    // EXCEL IMPORT LOGIC
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        originalFileBlob = file;
+        fileName = file.name;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                staffData = XLSX.utils.sheet_to_json(firstSheet);
+                if (staffData.length > 0) {
+                    const statusEl = document.getElementById('statusMsg');
+                    statusEl.innerText = "✅ Database Synchronized";
+                    statusEl.className = "status-indicator status-ready";
+                    document.getElementById('downloadBtn').style.display = 'block';
+                    populateTable();
+                }
+            } catch (err) {
+                showNotification("Import Error: Check File Format", "error");
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    // AUTHENTICATION LOGIC
+    function authenticate() {
+        const nameInput = document.getElementById('nurseName').value.trim();
+        const idInput = document.getElementById('nurseID').value.trim();
+
+        if (staffData.length === 0) {
+            showNotification("Excel sheet not uploaded!", "error");
+            return;
+        }
+
+        if (!nameInput || !idInput) {
+            showNotification("Missing Inputs", "error");
+            return;
+        }
+
+        const match = staffData.find(person => 
+            String(person.Name).toLowerCase() === nameInput.toLowerCase() && 
+            String(person.ID).toLowerCase() === idInput.toLowerCase()
+        );
+
+        if (match) {
+            showNotification("Welcome!", "success");
+        } else {
+            const nameMatch = staffData.some(p => String(p.Name).toLowerCase() === nameInput.toLowerCase());
+            const idMatch = staffData.some(p => String(p.ID).toLowerCase() === idInput.toLowerCase());
+
+            let message = "Invalid input name or ID!";
+            
+            if (nameMatch && !idMatch) {
+                message = "Invalid Input!<br><span style='font-size: 1.3rem; font-weight: 300; opacity: 0.9;'>Name matches, but ID does not.</span>";
+            } else if (!nameMatch && idMatch) {
+                message = "Invalid Input!<br><span style='font-size: 1.3rem; font-weight: 300; opacity: 0.9;'>ID matches, but Name does not.</span>";
+            } else {
+                message = "Invalid Input!<br><span style='font-size: 1.3rem; font-weight: 300; opacity: 0.9;'>Neither Name nor ID matches records.</span>";
+            }
+            
+            showNotification(message, "error");
+        }
+
+        // RESET FIELDS AFTER 2 SECONDS
+        setTimeout(() => {
+            document.getElementById('nurseName').value = "";
+            document.getElementById('nurseID').value = "";
+            document.getElementById('nurseName').focus();
+        }, 2000);
+    }
+
+    function showNotification(text, type) {
+        const note = document.getElementById('notification');
+        note.innerHTML = text;
+        note.style.display = 'block';
+        note.style.backgroundColor = type === 'success' ? 'var(--success)' : 'var(--error)';
+        
+        setTimeout(() => {
+            note.style.display = 'none';
+        }, 2000);
+    }
+
+    function downloadSheet() {
+        if (originalFileBlob) {
+            const url = URL.createObjectURL(originalFileBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+    }
+
+    function populateTable() {
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = staffData.map(person => `<tr><td>${person.Name || '---'}</td><td>${person.ID || '---'}</td></tr>`).join('');
+    }
+
+    function toggleDatabase() {
+        const view = document.getElementById('db-view');
+        view.style.display = (view.style.display === 'none' || view.style.display === '') ? 'block' : 'none';
+    }
+
+    function filterTable() {
+        const input = document.getElementById('searchBar').value.toLowerCase();
+        const rows = document.getElementById('tableBody').getElementsByTagName('tr');
+        for (let row of rows) {
+            const nameText = row.getElementsByTagName('td')[0].innerText.toLowerCase();
+            row.style.display = nameText.includes(input) ? "" : "none";
+        }
+    }
+</script>
+
+</body>
+</html>
